@@ -128,14 +128,16 @@ Before creating a GitHub Release, you need to manually prepare the release versi
    git checkout -b prepare-release-X.Y.Z
    ```
 
-2. **Update the version in `pom.xml`** files:
+2. **Update the version in all `pom.xml` files** (the root and every module):
    - Change from `X.Y.Z-SNAPSHOT` to `X.Y.Z` (remove the `-SNAPSHOT` suffix)
    - Example: `1.2.3-SNAPSHOT` → `1.2.3`
+   ```bash
+   ./mvnw versions:set -DnewVersion=X.Y.Z -DgenerateBackupPoms=false
+   ```
 
 3. **Commit, push, and open a PR**:
    ```bash
-   git add pom.xml
-   git commit -m "prepare release X.Y.Z"
+   git commit -am "prepare release X.Y.Z"
    git push origin prepare-release-X.Y.Z
    ```
    Open a Pull Request targeting `main` and ask for review. Once CI passes it can be merged.
@@ -144,8 +146,10 @@ Before creating a GitHub Release, you need to manually prepare the release versi
 
 1. Go to the [Releases section](../../releases) in GitHub.
 2. Click **"Draft a new release"**.
-3. In the **Tag version** field, enter the release version (e.g., `1.2.3`).
+3. In the **Tag version** field, enter the release version (e.g., `1.2.3`, without a `v` prefix).
    - ⚠️ **Important**: The tag must match the version in `pom.xml`.
+   - Make sure the **Target** branch is the one where the prepare-release PR was merged (`main` by default).
+   - Make sure the prepare-release PR **is merged** before publishing the release.
 4. Fill in the **Release title** and **description**.
 5. Click **"Publish release"**.
 
@@ -161,8 +165,8 @@ The `Publish package to the Maven Central Repository` is triggered. This workflo
 
 ### Automated Step 2: Bump to Next SNAPSHOT Version
 
-Once the GitHub Release is published, the `Manual Version Bump to Next SNAPSHOT` is triggered. This workflow will automatically:
-- Calculate the next `-SNAPSHOT` version (e.g., `1.2.4-SNAPSHOT`)
+Once the GitHub Release is published, the `Version Bump to Next SNAPSHOT` workflow is triggered. This workflow will automatically:
+- Calculate the next patch `-SNAPSHOT` version from the version on `main` (e.g., `1.2.4-SNAPSHOT`)
 - Create a new branch called `bump-version-X.Y.Z-SNAPSHOT`
 - Update the `pom.xml` with the new version
 - Open a Pull Request with the version bump
@@ -193,12 +197,33 @@ Once the GitHub Release is published, the `Manual Version Bump to Next SNAPSHOT`
 
 ## Important Notes
 
-- ⚠️ The tag created in the GitHub release **must match** the version in `pom.xml` (e.g., tag `v1.2.3` for version `1.2.3`).
+- ⚠️ The tag created in the GitHub release **must match** the version in `pom.xml` (e.g., tag `1.2.3` for version `1.2.3`). Existing tags use no `v` prefix; the publish workflow strips a leading `v` before comparing, but keep tags consistent.
 - ⚠️ The version in `pom.xml` must **not** contain `-SNAPSHOT` when creating the release.
 - ✅ The publish workflow includes safety checks to prevent publishing incorrect versions.
 - ✅ The version bump workflow is triggered directly by the release event (not chained to the publish workflow).
 - 🔧 Both workflows can also be triggered manually via `workflow_dispatch` if needed.
 
+
+## Minor Versions and Maintenance Branches
+
+The project version follows the Spring Boot minor version (e.g., `4.1.x` is built against Spring Boot 4.1).
+The bump-version workflow only increments the patch version, so moving to a new minor version is done manually,
+usually in the same PR that upgrades Spring Boot (e.g., `4.1.2-SNAPSHOT` → `4.2.0-SNAPSHOT`).
+
+Once `main` has moved to a new minor version, a patch release of the previous line must be done from a
+maintenance branch:
+
+1. Create the maintenance branch from the last commit of the previous line, if it does not exist yet:
+   ```bash
+   git checkout -b 4.1.x <last-commit-of-the-4.1-line>
+   git push origin 4.1.x
+   ```
+2. Prepare the release as in Step 1, but open the PR against the maintenance branch.
+   - ⚠️ The CI workflow only runs for pull requests targeting `main`. For other branches, check the CI run triggered by the push of the PR branch.
+3. Create the GitHub Release as in Step 2, selecting the maintenance branch as **Target**.
+4. The bump-version workflow always works on `main`, so it opens a PR with a wrong version
+   (e.g., `4.2.1-SNAPSHOT` while `main` is still at `4.2.0-SNAPSHOT`). **Close that PR without merging.**
+5. If needed, bump the maintenance branch to the next `-SNAPSHOT` version manually.
 
 ## Snapshot & debug release job (Post-Sonatype Migration)
 
