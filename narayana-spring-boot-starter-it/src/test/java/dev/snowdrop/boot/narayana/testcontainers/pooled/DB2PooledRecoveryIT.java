@@ -30,8 +30,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
         "narayana.messaginghub.enabled=true",
         "spring.datasource.agroal.poolRecovery=false",
         "spring.datasource.generateUniqueName=false",
-        "spring.datasource.name=jdbc",
-        "spring.datasource.xa.properties.driverType=4"
+        "spring.datasource.name=jdbc"
 })
 public class DB2PooledRecoveryIT extends PooledRecoveryIT implements DB2ContainerConfiguration {
 }

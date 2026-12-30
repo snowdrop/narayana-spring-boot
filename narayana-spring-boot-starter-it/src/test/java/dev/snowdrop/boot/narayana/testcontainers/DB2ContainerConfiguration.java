@@ -27,7 +27,7 @@ public interface DB2ContainerConfiguration {
 
     @Container
     @ServiceConnection
-    JdbcDatabaseContainer<?> db2 = new Db2Container("icr.io/db2_community/db2")
+    JdbcDatabaseContainer<?> db2 = new Db2Container("icr.io/db2_community/db2:latest")
             .acceptLicense()
             .withEnv("PERSISTENT_HOME", "false");
 
